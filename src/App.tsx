@@ -16,7 +16,9 @@ import { FinalCTA } from './components/FinalCTA';
 import { Footer } from './components/Footer';
 import { InstagramButton } from './components/InstagramButton';
 import { LegalModal } from './components/LegalModal';
-import { NovemberSpecialModal } from './components/NovemberSpecialModal';
+import { ChristmasSpecialModal } from './components/ChristmasSpecialModal';
+import { ChristmasIntroLoader } from './components/ChristmasIntroLoader';
+import { GlobalSnowfall } from './components/GlobalSnowfall';
 import { X } from 'lucide-react';
 
 export default function App() {
@@ -25,28 +27,51 @@ export default function App() {
   const [selectedNotes, setSelectedNotes] = useState<string | undefined>(undefined);
   const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
   const [specialOfferOpen, setSpecialOfferOpen] = useState(false);
+  const [introActive, setIntroActive] = useState(() => {
+    try {
+      return !sessionStorage.getItem('christmas_intro_seen');
+    } catch {
+      return true;
+    }
+  });
 
-  // Show promotional popup after short initial delay if not dismissed this session
+  // If intro was already seen this session, show the Christmas popup (unless already dismissed)
   useEffect(() => {
     try {
-      const hasDismissed = sessionStorage.getItem('nov_special_offer_dismissed');
-      if (!hasDismissed) {
+      const introAlreadySeen = Boolean(sessionStorage.getItem('christmas_intro_seen'));
+      const hasDismissed = Boolean(sessionStorage.getItem('christmas_special_offer_dismissed'));
+      if (introAlreadySeen && !hasDismissed) {
         const timer = setTimeout(() => {
           setSpecialOfferOpen(true);
-        }, 1600);
+        }, 600);
         return () => clearTimeout(timer);
       }
     } catch {
-      const timer = setTimeout(() => {
-        setSpecialOfferOpen(true);
-      }, 1600);
-      return () => clearTimeout(timer);
+      // Ignore private browsing sessionStorage limitations
     }
   }, []);
 
+  const handleIntroComplete = () => {
+    try {
+      sessionStorage.setItem('christmas_intro_seen', 'true');
+    } catch {
+      // Ignore private browsing sessionStorage limitations
+    }
+    setIntroActive(false);
+
+    // Immediately show the existing Christmas Special popup once intro disappears
+    try {
+      if (!sessionStorage.getItem('christmas_special_offer_dismissed')) {
+        setSpecialOfferOpen(true);
+      }
+    } catch {
+      setSpecialOfferOpen(true);
+    }
+  };
+
   const handleCloseSpecialOffer = () => {
     try {
-      sessionStorage.setItem('nov_special_offer_dismissed', 'true');
+      sessionStorage.setItem('christmas_special_offer_dismissed', 'true');
     } catch {
       // Ignore private browsing sessionStorage limitations
     }
@@ -58,7 +83,7 @@ export default function App() {
     notes: string
   ) => {
     try {
-      sessionStorage.setItem('nov_special_offer_dismissed', 'true');
+      sessionStorage.setItem('christmas_special_offer_dismissed', 'true');
     } catch {
       // Ignore
     }
@@ -80,12 +105,12 @@ export default function App() {
     setBookingModalOpen(true);
   };
 
-  // Lock background scroll when modal is open and allow closing via ESC key
+  // Lock background scroll when intro or modal is open and allow closing modals via ESC key
   useEffect(() => {
-    if (bookingModalOpen || legalModalType || specialOfferOpen) {
+    if (introActive || bookingModalOpen || legalModalType || specialOfferOpen) {
       document.body.style.overflow = 'hidden';
       const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !introActive) {
           if (bookingModalOpen) {
             setBookingModalOpen(false);
           } else if (specialOfferOpen) {
@@ -101,7 +126,7 @@ export default function App() {
         window.removeEventListener('keydown', handleKeyDown);
       };
     }
-  }, [bookingModalOpen, legalModalType, specialOfferOpen]);
+  }, [introActive, bookingModalOpen, legalModalType, specialOfferOpen]);
 
   const scrollToServices = () => {
     const el = document.getElementById('services');
@@ -119,6 +144,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#07130F] text-[#FBF9F5] selection:bg-[#D4AF37]/30 selection:text-[#FBF9F5] flex flex-col font-sans">
+      {/* Luxury Christmas Intro / Loading Screen */}
+      {introActive && <ChristmasIntroLoader onComplete={handleIntroComplete} />}
+
+      {/* Subtle Continuous Global Snowfall */}
+      <GlobalSnowfall />
+
       {/* Schema.org Structured Data */}
       <SeoHead />
 
@@ -226,8 +257,8 @@ export default function App() {
         </div>
       )}
 
-      {/* November Special Offer Promotional Popup */}
-      <NovemberSpecialModal
+      {/* Christmas Special Offer Promotional Popup */}
+      <ChristmasSpecialModal
         isOpen={specialOfferOpen}
         onClose={handleCloseSpecialOffer}
         onClaimOffer={handleClaimSpecialOffer}

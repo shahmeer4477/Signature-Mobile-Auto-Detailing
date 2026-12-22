@@ -88,7 +88,13 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
     try {
       const selectedServiceObj = SITE_CONFIG.SERVICES.find((s) => s.id === formData.service);
-      const serviceTitle = selectedServiceObj ? selectedServiceObj.name : formData.service;
+      const baseServiceTitle = selectedServiceObj ? selectedServiceObj.name : formData.service;
+      const isChristmasSpecial =
+        formData.service === 'full-detail' &&
+        /christmas special offer/i.test(formData.additionalNotes);
+      const serviceTitle = isChristmasSpecial
+        ? `${baseServiceTitle} — Christmas Special ($200)`
+        : baseServiceTitle;
 
       const templateParams: Record<string, string> = {
         customer_name: formData.name.trim(),
